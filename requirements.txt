@@ -1,0 +1,15 @@
+# 核心检索与波弦表征
+numpy>=1.26.0
+scipy>=1.11.0
+jieba>=0.42.1
+PyYAML>=6.0.1
+torch>=2.1.0
+sentence-transformers>=2.6.0
+
+# Phase 2 本地可解释 Web 演示服务
+fastapi>=0.110.0
+uvicorn>=0.29.0
+python-multipart>=0.0.9
+
+# 评测可视化图表生成
+matplotlib>=3.8.0

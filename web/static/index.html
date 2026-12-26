@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>语义波弦精准检索引擎 · Phase 2 可解释演示系统</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">波</div>
+        <div>
+          <h1 class="brand-title">语义波弦精准检索引擎 <span class="ver-pill">v1.1</span></h1>
+          <p class="brand-sub">四轨波弦表征 · 高维 Box 峰谷包络 · 五态命题相位 · 本地离线可解释检索</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div id="healthBadge" class="health-badge">正在连接引擎...</div>
+      </div>
+    </div>
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-tab="search">波弦精准检索与对比</button>
+      <button class="nav-tab" data-tab="corpus">语料库管理与一键导入</button>
+      <button class="nav-tab" data-tab="benchmark">四组基线与消融评测看板</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: SEARCH & COMPARE -->
+    <section id="tab-search" class="tab-panel active">
+      <div class="search-panel card">
+        <div class="search-row">
+          <input
+            id="queryInput"
+            type="text"
+            class="search-input"
+            placeholder="输入中文法律查询，例如：电子商务平台经营者知道平台内经营者侵害消费者权益未采取必要措施承担什么责任"
+          />
+          <button id="searchBtn" class="btn-primary">开始检索</button>
+        </div>
+
+        <div class="controls-row">
+          <div class="mode-switch">
+            <button id="modeWaveBtn" class="seg-btn active" data-mode="wave">单视图 · 波弦证据模式</button>
+            <button id="modeCompareBtn" class="seg-btn" data-mode="compare">左右对照 · Ours vs B3</button>
+          </div>
+          <div class="opt-group">
+            <label class="opt-label">返回条数
+              <select id="topKSelect" class="opt-select">
+                <option value="5" selected>Top 5</option>
+                <option value="10">Top 10</option>
+              </select>
+            </label>
+            <label class="opt-check">
+              <input id="useL3Check" type="checkbox" checked />
+              <span>启用 L3 交叉编码器验证</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="presets-row">
+          <span class="presets-label">一键演示查询：</span>
+          <div id="presetChips" class="chips-wrap"></div>
+        </div>
+      </div>
+
+      <div id="queryMetaBar" class="query-meta-bar hidden"></div>
+      <div id="searchStatus" class="status-banner hidden"></div>
+      <div id="resultsArea" class="results-area"></div>
+    </section>
+
+    <!-- TAB 2: CORPUS MANAGEMENT -->
+    <section id="tab-corpus" class="tab-panel">
+      <div id="corpusKpis" class="kpi-grid"></div>
+
+      <div class="card upload-card">
+        <div class="section-head">
+          <div>
+            <h2>增量导入新法规文档（.md / .txt）</h2>
+            <p class="muted">上传文件保存至独立 <code>uploads/</code> 目录并触发波弦增量编码入库，不改动原始 90 份评测样本。</p>
+          </div>
+        </div>
+        <div class="upload-row">
+          <input id="uploadInput" type="file" accept=".md,.txt" multiple class="file-input" />
+          <button id="uploadBtn" class="btn-primary">上传并增量入库</button>
+        </div>
+        <div id="uploadFeedback" class="upload-feedback hidden"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <h2>已建库法规清单</h2>
+          <div class="filter-bar">
+            <input id="corpusFilterInput" type="text" class="filter-input" placeholder="按法规名称搜索..." />
+            <select id="corpusCatSelect" class="opt-select">
+              <option value="">全部效力类别</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>法规名称</th>
+                <th>效力类别</th>
+                <th class="num">条文块数</th>
+                <th>语料路径</th>
+              </tr>
+            </thead>
+            <tbody id="corpusTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BENCHMARK DASHBOARD -->
+    <section id="tab-benchmark" class="tab-panel">
+      <div id="benchKpis" class="kpi-grid"></div>
+
+      <div class="chart-grid">
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Test 盲测集（20 条）四组基线核心指标对比</h2>
+              <p class="muted">严格遵循 10 条 Dev 校准 / 20 条 Test 盲测；否定误判率越低越好</p>
+            </div>
+          </div>
+          <div id="baselineChartWrap" class="svg-chart-wrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Test 盲测集六项逐轨道消融归因（Δ 变化量）</h2>
+              <p class="muted">关闭单轨道相对完整波弦（Ours v1.1）的指标变化：Δ = 消融后 − 完整波弦</p>
+            </div>
+          </div>
+          <div id="ablationChartWrap" class="svg-chart-wrap"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <h2>四组基线与逐轨道消融完整数据表（Test 盲测集）</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>系统 / 消融配置</th>
+                <th class="num">Recall@5</th>
+                <th class="num">Recall@10</th>
+                <th class="num">MRR@10</th>
+                <th class="num">NDCG@5</th>
+                <th class="num">否定误判率 ↓</th>
+                <th class="num">P50 延迟 (ms)</th>
+              </tr>
+            </thead>
+            <tbody id="benchTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2>典型盲测案例对照拆解（点击展开 Top-3 排序对比）</h2>
+            <p class="muted">覆盖 v1.1 修复验证（A05）、波弦胜出强基线 B3（D05 / D04 / B05）以及诚实短板拆解（B08）</p>
+          </div>
+        </div>
+        <div id="casesList" class="cases-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    语义波弦精准检索引擎 · 纯本地离线 CPU 推理（bge-small-zh-v1.5 + bge-reranker-base + SQLite FTS5）
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

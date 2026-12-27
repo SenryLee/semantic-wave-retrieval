@@ -18,3 +18,7 @@ Thumbs.db
 *.log
 .idea/
 .vscode/
+
+# 本机生成的 PDF.js 离线阅读资源
+web/static/lab-libs/
+dist/semwave-lab.html

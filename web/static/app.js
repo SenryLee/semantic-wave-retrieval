@@ -448,9 +448,11 @@ async function loadBenchmark() {
 
 async function init() {
   // Health badge
+  let verificationOnly = false;
   try {
     const h = await (await fetch("/api/health")).json();
-    document.getElementById("healthBadge").textContent = h.status === "verification_only"
+    verificationOnly = h.status === "verification_only";
+    document.getElementById("healthBadge").textContent = verificationOnly
       ? "规则核验可用 · 检索待建库"
       : `引擎就绪 · ${h.num_chunks.toLocaleString()} 条文块 · v${h.version}`;
   } catch {
@@ -539,6 +541,12 @@ async function init() {
   if (urlTab && ["search", "corpus", "benchmark"].includes(urlTab)) {
     const targetBtn = document.querySelector(`.nav-tab[data-tab="${urlTab}"]`);
     if (targetBtn) targetBtn.click();
+  }
+  if (verificationOnly) {
+    const status = document.getElementById("searchStatus");
+    status.textContent = "尚未建库。可以在资料测试台直接上传文件并检索原文。";
+    status.classList.remove("hidden");
+    return;
   }
   // Auto-run first preset on initial load so users immediately see live compare results
   document.getElementById("queryInput").value = PRESET_QUERIES[0].q;

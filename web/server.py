@@ -78,6 +78,20 @@ def index_page() -> FileResponse:
     return FileResponse(os.path.join(STATIC_DIR, "index.html"))
 
 
+@app.get("/lab", include_in_schema=False)
+def lab_page() -> FileResponse:
+    return FileResponse(os.path.join(STATIC_DIR, "lab.html"))
+
+
+@app.get("/api/lab/examples/{name}")
+def lab_example(name: str) -> FileResponse:
+    """只允许读取随仓库发布的测试请求。"""
+    if name not in {"room", "conflict", "partial", "bundles", "amount"}:
+        raise HTTPException(404, detail="找不到该示例")
+    return FileResponse(os.path.join(BASE_DIR, "examples", "claims", name + ".json"),
+                        media_type="application/json")
+
+
 @app.get("/api/health")
 def api_health() -> Dict[str, Any]:
     if _engine is None and not _indexed():

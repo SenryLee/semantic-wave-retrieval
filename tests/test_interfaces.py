@@ -60,6 +60,23 @@ class VerificationAPI(unittest.IsolatedAsyncioTestCase):
         self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=server.app), base_url="http://local")
         self.addAsyncCleanup(self.client.aclose)
 
+    async def test_lab_page_and_samples(self):
+        with patch.object(self.server, "get_engine", side_effect=AssertionError("unexpected retrieval")):
+            index = await self.client.get("/")
+            self.assertIn('href="/lab"', index.text)
+            lab = await self.client.get("/lab")
+            self.assertEqual(lab.status_code, 200)
+            self.assertIn('type="file"', lab.text)
+            for resource in ("lab.js", "lab-search.js", "lab-read.js", "lab.css"):
+                self.assertIn(resource, lab.text)
+                self.assertEqual((await self.client.get("/static/" + resource)).status_code, 200)
+            for name in ("room", "conflict", "partial", "amount", "bundles"):
+                sample = await self.client.get("/api/lab/examples/" + name)
+                self.assertEqual(sample.content, (EXAMPLES / f"{name}.json").read_bytes())
+            for other in ("sources", "room.json", "other"):
+                response = await self.client.get("/api/lab/examples/" + other)
+                self.assertEqual(response.status_code, 404)
+
     async def test_verify_without_index_or_model(self):
         with patch.object(self.server, "get_engine", side_effect=AssertionError("unexpected retrieval")):
             for name in ("conflict", "partial", "room", "bundles", "amount"):

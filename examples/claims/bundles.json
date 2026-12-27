@@ -1,0 +1,178 @@
+{
+  "spec": "3.1",
+  "query": {
+    "rule": "R",
+    "scope": "甲室",
+    "actor": "甲室值班员",
+    "valid": 10,
+    "asof": 14,
+    "complete": true
+  },
+  "fields": {
+    "m": {
+      "unit": "bool",
+      "domain": [
+        0,
+        1
+      ]
+    },
+    "x": {
+      "unit": "dC",
+      "domain": [
+        250,
+        260,
+        270,
+        280,
+        290
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "R1",
+      "scope": "甲室",
+      "rule": "R",
+      "expr": {
+        "all": [
+          {
+            "actor": "甲室值班员"
+          },
+          {
+            "not": {
+              "terms": {
+                "m": 1
+              },
+              "unit": "bool",
+              "op": "==",
+              "rhs": 1
+            }
+          },
+          {
+            "terms": {
+              "x": 1
+            },
+            "unit": "dC",
+            "op": ">",
+            "rhs": 260
+          }
+        ]
+      },
+      "source": {
+        "doc": "R1",
+        "rev": "1",
+        "start": 0,
+        "end": 28
+      },
+      "valid": [
+        1,
+        10
+      ],
+      "known": [
+        12,
+        null
+      ]
+    },
+    {
+      "id": "R2",
+      "scope": "甲室",
+      "rule": "R",
+      "expr": {
+        "all": [
+          {
+            "actor": "甲室值班员"
+          },
+          {
+            "not": {
+              "terms": {
+                "m": 1
+              },
+              "unit": "bool",
+              "op": "==",
+              "rhs": 1
+            }
+          },
+          {
+            "terms": {
+              "x": 1
+            },
+            "unit": "dC",
+            "op": ">=",
+            "rhs": 260
+          }
+        ]
+      },
+      "source": {
+        "doc": "R2",
+        "rev": "1",
+        "start": 0,
+        "end": 31
+      },
+      "valid": [
+        10,
+        31
+      ],
+      "known": [
+        12,
+        null
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "id": "A",
+      "scope": "甲室",
+      "source": {
+        "doc": "obs-20",
+        "rev": "1",
+        "start": 0,
+        "end": 22
+      },
+      "valid": [
+        10,
+        11
+      ],
+      "known": [
+        11,
+        null
+      ],
+      "values": {
+        "x": {
+          "value": 250,
+          "unit": "dC"
+        },
+        "m": {
+          "value": 0,
+          "unit": "bool"
+        }
+      }
+    },
+    {
+      "id": "B",
+      "scope": "甲室",
+      "source": {
+        "doc": "obs-21",
+        "rev": "1",
+        "start": 0,
+        "end": 22
+      },
+      "valid": [
+        10,
+        11
+      ],
+      "known": [
+        11,
+        null
+      ],
+      "values": {
+        "x": {
+          "value": 270,
+          "unit": "dC"
+        },
+        "m": {
+          "value": 1,
+          "unit": "bool"
+        }
+      }
+    }
+  ]
+}

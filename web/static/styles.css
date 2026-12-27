@@ -338,3 +338,6 @@ body {
   .compare-grid, .chart-grid, .kpi-grid, .case-cols { grid-template-columns: 1fr; }
   .evidence-grid { grid-template-columns: 1fr; }
 }
+
+.topbar-right { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.lab-link { text-decoration: none; white-space: nowrap; }

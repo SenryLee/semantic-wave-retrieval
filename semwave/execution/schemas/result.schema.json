@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SemWave 3.1 result",
+  "$defs": {
+    "ids": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1, "not": {"pattern": "\\s"}},
+      "uniqueItems": true
+    },
+    "proofs": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/ids", "minItems": 1}
+    },
+    "branch": {
+      "type": "object",
+      "properties": {
+        "facts": {"$ref": "#/$defs/ids"},
+        "value": {"enum": ["T", "F", "?"]},
+        "needs": {"$ref": "#/$defs/ids"}
+      },
+      "required": ["facts", "value", "needs"],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "spec": {"const": "3.1"},
+    "status": {"enum": ["SUPPORT", "REFUTE", "UNKNOWN", "CONFLICT"]},
+    "reason": {"enum": ["NO_VERSION", "MULTI_VERSION", "OPEN", "OPPOSED", "UNANIMOUS"]},
+    "rules": {"$ref": "#/$defs/ids"},
+    "active": {"$ref": "#/$defs/ids"},
+    "branches": {"type": "array", "items": {"$ref": "#/$defs/branch"}},
+    "positive": {"$ref": "#/$defs/proofs"},
+    "negative": {"$ref": "#/$defs/proofs"},
+    "eligible": {"type": "boolean"}
+  },
+  "required": [
+    "spec", "status", "reason", "rules", "active", "branches",
+    "positive", "negative", "eligible"
+  ],
+  "additionalProperties": false
+}

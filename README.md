@@ -4,6 +4,52 @@
 
 ---
 
+## 用鼠标上传资料测试
+
+启动 Web 服务后打开 [资料测试台](http://127.0.0.1:8088/lab)，也可从首页点击 **上传资料测试**。测试台可单独运行，无需建库或下载向量模型。在仓库根目录、已激活的虚拟环境中运行以下命令。
+
+```bash
+python -m pip install -r requirements-execution.txt 'fastapi>=0.110' 'uvicorn>=0.29' 'python-multipart>=0.0.9'
+python web/build_lab_libs.py
+python -m uvicorn web.server:app --host 127.0.0.1 --port 8088
+```
+
+- **原文检索** 支持选择或拖入 PDF、DOCX、TXT 和 Markdown，也可以粘贴文字。输入问题或关键词，点选段落回到提取的原文。可在多份文档中检索或选定一份。此处使用本地词语、数字和短语匹配，未调用 BGE 或大模型。测试资料不写入长期语料库。
+- **规则核验** 接受 [v3.1 请求 JSON](examples/claims)，展示分支、最小证据路径和待补查字段。可点“调整事实”切换已声明的取值或去掉记录，模拟结果可下载，原始请求可还原。普通文档需要先整理成结构化请求才能作规则判断。
+- **快速体验** 可直接点“定金比例核验”，将实交额从 200000.01 元改为 200000 元，查看结论翻转。也可以试试“冲突证据识别”，取消非检修记录 M，观察结论从冲突变成未知。
+
+文档只在浏览器内提取和检索，刷新后清空。服务版核验时将选中的 JSON 发给同一服务的 `/api/verify`。每份普通文档最多 10 MiB，JSON 最多 1 MiB，最多 20 份、合计 600 万字符。PDF 上限 200 页，仅提取文字层，扫描件需要先 OCR。DOCX 仅读取正文。支持 UTF-8 纯文本及 GB18030 回退，JSON 要求 UTF-8。
+
+### 打包单文件离线版
+
+```bash
+python web/build_lab_libs.py
+python web/build_lab.py dist/semwave-lab.html
+node --test tests/lab-*.test.cjs
+```
+
+第一条命令从 npm 下载固定版本的 PDF.js 并校验 SHA-512，资源及许可保存在本地。只在服务上使用 TXT、MD、DOCX 或 JSON 时可以跳过它。第二条命令把页面、解析器、示例和许可打包在一起。将 HTML 下载后用新版 Chrome 或 Edge 打开，运行时无需联网。第三条命令可选，使用 Node.js 20+ 检查浏览器计算逻辑。
+
+离线版使用浏览器内的 BigInt 核验器，最多支持 10 条有效事实、64 个字段和有限的补全规模。超限请使用项目内的 Python 核验器。单文件模式不发送文档或 JSON。协议示例及开发指南见下文。
+
+## 快速试用结构化规则核验
+
+给定一条已解释的规则和带时间的记录，`verify` 会返回支持、反驳、未知或冲突，并列出依据和缺项。使用 Python 3.10 及以上版本，在仓库根目录运行以下命令即可。此路径无需下载模型或构建索引。
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-execution.txt
+python cli.py verify examples/claims/conflict.json
+python cli.py verify examples/claims/partial.json
+```
+
+第一条请求中，25℃ 和 26℃ 两条记录在非检修日导出相反结论，返回 `CONFLICT`。第二条只移除检修记录，结果为 `UNKNOWN`，其中 26℃ 分支需要补查 `m`。检索分数不会被转换为事实。
+
+[核验接口、数据格式与开发指南](docs/execution.md) · [五个输入样例](examples/claims) · [v3.1 请求与结果协议](semwave/execution/schemas)
+
+---
+
 ## 一、核心原理简介
 
 1. **L1 多通道共振粗排（四轨波弦）**
@@ -24,6 +70,7 @@ semantic-wave-demo/
 │   ├── anchors.py             # 轨道 4：法规/条文/期限/比例/金额锚点抽取
 │   ├── config.py              # 超参数与消融开关配置
 │   ├── encoder.py             # 轨道 1（DCT 谐波）与轨道 3（Box 包络）计算
+│   ├── execution/            # v3.1 结构化规则核验、有限域求值和最小证据路径
 │   ├── engine.py              # L1/L2/L3 三级波弦检索与四组基线接口
 │   ├── parser.py              # 中文法规 Markdown/TXT 结构化切分器
 │   ├── phase.py               # 轨道 2：量界豁免 + 子句复合极性 + 五态相位检测
@@ -37,11 +84,13 @@ semantic-wave-demo/
 │   ├── plot_benchmark.py      # 中文对比图表生成脚本
 │   ├── benchmark_results.json # 最新 v1.1 实测结果数据
 │   └── benchmark_comparison.png
-├── docs/                      # Web 演示界面实测验收截图
+├── examples/claims/           # 可直接运行的核验请求与来源
+├── tests/                     # 核验回归样例与接口测试
+├── docs/                      # 核验指南与 Web 演示截图
 │   ├── ui_search_compare.png
 │   └── ui_benchmark.png
 ├── sample-laws/               # 90 份现行重点法规评测样本（Markdown）
-├── cli.py                     # 建库、单次检索与四组基线命令行工具
+├── cli.py                     # 规则核验、建库、单次检索与四组基线命令行工具
 ├── requirements.txt
 └── README.md
 ```
@@ -50,7 +99,7 @@ semantic-wave-demo/
 
 ## 三、快速安装与使用
 
-### 1. 环境安装
+### 1. 完整检索与 Web 环境安装
 
 ```bash
 python3 -m venv .venv
@@ -85,6 +134,8 @@ python eval/plot_benchmark.py
 ```bash
 uvicorn web.server:app --host 127.0.0.1 --port 8088
 ```
+
+结构化核验可直接调用 `POST /api/verify`。未建库时 `/api/health` 返回 `verification_only`。建库后首次访问需要检索引擎的接口时加载模型。
 
 启动后在浏览器访问 `http://127.0.0.1:8088`，包含三个视图：
 - **波弦精准检索与对比**：支持单视图证据分解与 **Ours vs B3 左右对照**，内置 6 条一键演示查询、四轨能量条、Box 峰谷包络仪表与五态相位徽章；

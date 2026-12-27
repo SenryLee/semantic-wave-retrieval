@@ -1,0 +1,111 @@
+{
+  "spec": "3.1",
+  "query": {
+    "rule": "EXCESS",
+    "scope": "C1",
+    "actor": "交付方甲",
+    "valid": 5,
+    "asof": 7,
+    "complete": true
+  },
+  "fields": {
+    "M": {
+      "unit": "fen",
+      "domain": [
+        100000000,
+        100000001,
+        110000000
+      ]
+    },
+    "D": {
+      "unit": "fen",
+      "domain": [
+        0,
+        19999999,
+        20000000,
+        20000001,
+        21000000
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "ratio",
+      "scope": "C1",
+      "rule": "EXCESS",
+      "expr": {
+        "terms": {
+          "D": 5,
+          "M": -1
+        },
+        "unit": "fen",
+        "op": ">",
+        "rhs": 0
+      },
+      "source": {
+        "doc": "sample-laws/法律/中华人民共和国民法典.md",
+        "rev": "c205f34",
+        "start": 62176,
+        "end": 62192
+      },
+      "valid": [
+        1,
+        null
+      ],
+      "known": [
+        1,
+        null
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "id": "M1",
+      "scope": "C1",
+      "source": {
+        "doc": "obs-15",
+        "rev": "1",
+        "start": 0,
+        "end": 19
+      },
+      "valid": [
+        5,
+        6
+      ],
+      "known": [
+        6,
+        null
+      ],
+      "values": {
+        "M": {
+          "value": 100000000,
+          "unit": "fen"
+        }
+      }
+    },
+    {
+      "id": "D1",
+      "scope": "C1",
+      "source": {
+        "doc": "obs-18",
+        "rev": "1",
+        "start": 0,
+        "end": 18
+      },
+      "valid": [
+        5,
+        6
+      ],
+      "known": [
+        6,
+        null
+      ],
+      "values": {
+        "D": {
+          "value": 20000001,
+          "unit": "fen"
+        }
+      }
+    }
+  ]
+}

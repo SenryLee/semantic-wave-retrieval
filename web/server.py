@@ -7,9 +7,11 @@ import re
 import sqlite3
 import sys
 import time
-from typing import Any, Dict, List, Optional
+from threading import Lock
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -18,7 +20,11 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 from semwave.config import WaveConfig
-from semwave.engine import SearchHit, WaveSearchEngine
+from semwave.execution import Invalid, Limit, verify_json
+from semwave.execution.contracts import MAX_INPUT_BYTES
+
+if TYPE_CHECKING:
+    from semwave.engine import SearchHit, WaveSearchEngine
 
 INDEX_DIR = os.path.join(BASE_DIR, "index")
 UPLOADS_DIR = os.path.join(BASE_DIR, "uploads")
@@ -30,23 +36,31 @@ os.makedirs(UPLOADS_DIR, exist_ok=True)
 app = FastAPI(title="语义波弦精准检索引擎 Demo", version="1.1.0")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
-_engine: Optional[WaveSearchEngine] = None
+_engine: Optional["WaveSearchEngine"] = None
+_engine_lock = Lock()
 
 
-def get_engine() -> WaveSearchEngine:
+def _indexed() -> bool:
+    files = ("index.db", "vectors.npz", "sent_vecs.npy", "sent_offsets.npy")
+    return all(os.path.isfile(os.path.join(INDEX_DIR, name)) for name in files)
+
+
+def get_engine() -> "WaveSearchEngine":
+    """首次使用检索时加载模型。独立核验路径无需索引和神经网络。"""
     global _engine
-    if _engine is None:
-        _engine = WaveSearchEngine(INDEX_DIR, WaveConfig())
-        _engine.preload_models()
-    return _engine
+    with _engine_lock:
+        if _engine is None:
+            if not _indexed():
+                raise HTTPException(status_code=503, detail="检索索引尚未构建，请先运行 python cli.py build")
+            from semwave.engine import WaveSearchEngine
+
+            engine = WaveSearchEngine(INDEX_DIR, WaveConfig())
+            engine.preload_models()
+            _engine = engine
+        return _engine
 
 
-@app.on_event("startup")
-def _startup() -> None:
-    get_engine()
-
-
-def _serialize_hit(hit: SearchHit, rank: int) -> Dict[str, Any]:
+def _serialize_hit(hit: "SearchHit", rank: int) -> Dict[str, Any]:
     return {
         "rank": rank,
         "chunk_id": hit.chunk_id,
@@ -66,6 +80,8 @@ def index_page() -> FileResponse:
 
 @app.get("/api/health")
 def api_health() -> Dict[str, Any]:
+    if _engine is None and not _indexed():
+        return {"status": "verification_only", "num_chunks": 0, "models_loaded": False, "version": "1.1.0"}
     eng = get_engine()
     return {
         "status": "ok",
@@ -73,6 +89,30 @@ def api_health() -> Dict[str, Any]:
         "models_loaded": True,
         "version": "1.1.0",
     }
+
+
+@app.post(
+    "/api/verify",
+    openapi_extra={"requestBody": {"required": True, "content": {
+        "application/json": {"schema": {"type": "object", "description": "v3.1 核验请求"}}
+    }}},
+)
+async def api_verify(request: Request) -> Dict[str, Any]:
+    """核验已解析的单条命题。保留原始字节以检测重复键和不精确的数字。"""
+    media = request.headers.get("content-type", "").partition(";")[0].strip().lower()
+    if media != "application/json":
+        raise HTTPException(415, detail="请使用 application/json")
+    raw = bytearray()
+    try:
+        async for chunk in request.stream():
+            if len(raw) + len(chunk) > MAX_INPUT_BYTES:
+                raise Limit("输入长度超限")
+            raw.extend(chunk)
+        return await run_in_threadpool(verify_json, bytes(raw))
+    except Invalid as exc:
+        raise HTTPException(422, detail={"error": "INVALID", "message": str(exc)}) from exc
+    except Limit as exc:
+        raise HTTPException(413, detail={"error": "LIMIT", "message": str(exc)}) from exc
 
 
 @app.get("/api/stats")
@@ -168,6 +208,7 @@ async def api_upload(files: List[UploadFile] = File(...)) -> Dict[str, Any]:
     if not files:
         raise HTTPException(status_code=400, detail="请至少选择一个 .md 或 .txt 文件")
 
+    eng = await run_in_threadpool(get_engine)
     saved_paths: List[str] = []
     for uf in files:
         fname = os.path.basename(uf.filename or "")
@@ -180,7 +221,6 @@ async def api_upload(files: List[UploadFile] = File(...)) -> Dict[str, Any]:
             f.write(data)
         saved_paths.append(dst)
 
-    eng = get_engine()
     res = eng.store.ingest_files(saved_paths, UPLOADS_DIR, eng.config, eng.encoder)
     eng.reload()
     return {

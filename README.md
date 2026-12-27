@@ -4,6 +4,24 @@
 
 ---
 
+## 快速试用结构化规则核验
+
+给定一条已解释的规则和带时间的记录，`verify` 会返回支持、反驳、未知或冲突，并列出依据和缺项。使用 Python 3.10 及以上版本，在仓库根目录运行以下命令即可。此路径无需下载模型或构建索引。
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-execution.txt
+python cli.py verify examples/claims/conflict.json
+python cli.py verify examples/claims/partial.json
+```
+
+第一条请求中，25℃ 和 26℃ 两条记录在非检修日导出相反结论，返回 `CONFLICT`。第二条只移除检修记录，结果为 `UNKNOWN`，其中 26℃ 分支需要补查 `m`。检索分数不会被转换为事实。
+
+[核验接口、数据格式与开发指南](docs/execution.md) · [五个输入样例](examples/claims) · [v3.1 请求与结果协议](semwave/execution/schemas)
+
+---
+
 ## 一、核心原理简介
 
 1. **L1 多通道共振粗排（四轨波弦）**
@@ -24,6 +42,7 @@ semantic-wave-demo/
 │   ├── anchors.py             # 轨道 4：法规/条文/期限/比例/金额锚点抽取
 │   ├── config.py              # 超参数与消融开关配置
 │   ├── encoder.py             # 轨道 1（DCT 谐波）与轨道 3（Box 包络）计算
+│   ├── execution/            # v3.1 结构化规则核验、有限域求值和最小证据路径
 │   ├── engine.py              # L1/L2/L3 三级波弦检索与四组基线接口
 │   ├── parser.py              # 中文法规 Markdown/TXT 结构化切分器
 │   ├── phase.py               # 轨道 2：量界豁免 + 子句复合极性 + 五态相位检测
@@ -37,11 +56,13 @@ semantic-wave-demo/
 │   ├── plot_benchmark.py      # 中文对比图表生成脚本
 │   ├── benchmark_results.json # 最新 v1.1 实测结果数据
 │   └── benchmark_comparison.png
-├── docs/                      # Web 演示界面实测验收截图
+├── examples/claims/           # 可直接运行的核验请求与来源
+├── tests/                     # 核验回归样例与接口测试
+├── docs/                      # 核验指南与 Web 演示截图
 │   ├── ui_search_compare.png
 │   └── ui_benchmark.png
 ├── sample-laws/               # 90 份现行重点法规评测样本（Markdown）
-├── cli.py                     # 建库、单次检索与四组基线命令行工具
+├── cli.py                     # 规则核验、建库、单次检索与四组基线命令行工具
 ├── requirements.txt
 └── README.md
 ```
@@ -50,7 +71,7 @@ semantic-wave-demo/
 
 ## 三、快速安装与使用
 
-### 1. 环境安装
+### 1. 完整检索与 Web 环境安装
 
 ```bash
 python3 -m venv .venv
@@ -85,6 +106,8 @@ python eval/plot_benchmark.py
 ```bash
 uvicorn web.server:app --host 127.0.0.1 --port 8088
 ```
+
+结构化核验可直接调用 `POST /api/verify`。未建库时 `/api/health` 返回 `verification_only`。建库后首次访问需要检索引擎的接口时加载模型。
 
 启动后在浏览器访问 `http://127.0.0.1:8088`，包含三个视图：
 - **波弦精准检索与对比**：支持单视图证据分解与 **Ours vs B3 左右对照**，内置 6 条一键演示查询、四轨能量条、Box 峰谷包络仪表与五态相位徽章；

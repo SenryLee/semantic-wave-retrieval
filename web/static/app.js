@@ -450,7 +450,9 @@ async function init() {
   // Health badge
   try {
     const h = await (await fetch("/api/health")).json();
-    document.getElementById("healthBadge").textContent = `引擎就绪 · ${h.num_chunks.toLocaleString()} 条文块 · v${h.version}`;
+    document.getElementById("healthBadge").textContent = h.status === "verification_only"
+      ? "规则核验可用 · 检索待建库"
+      : `引擎就绪 · ${h.num_chunks.toLocaleString()} 条文块 · v${h.version}`;
   } catch {
     document.getElementById("healthBadge").textContent = "引擎连接失败";
   }

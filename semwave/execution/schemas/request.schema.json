@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SemWave 3.1 request",
+  "$defs": {
+    "id": {"type": "string", "minLength": 1, "not": {"pattern": "\\s"}},
+    "unit": {"enum": ["dC", "bool", "fen", "person"]},
+    "period": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [{"type": "integer"}, {"type": ["integer", "null"]}]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "doc": {"$ref": "#/$defs/id"},
+        "rev": {"$ref": "#/$defs/id"},
+        "start": {"type": "integer", "minimum": 0},
+        "end": {"type": "integer", "minimum": 1}
+      },
+      "required": ["doc", "rev", "start", "end"],
+      "additionalProperties": false
+    },
+    "children": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/expression"}
+    },
+    "expression": {
+      "type": "object",
+      "properties": {
+        "actor": {"$ref": "#/$defs/id"},
+        "all": {"$ref": "#/$defs/children"},
+        "any": {"$ref": "#/$defs/children"},
+        "not": {"$ref": "#/$defs/expression"},
+        "terms": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {"type": "integer", "not": {"const": 0}}
+        },
+        "unit": {"$ref": "#/$defs/unit"},
+        "op": {"enum": [">", ">=", "<", "<=", "=="]},
+        "rhs": {"type": "integer"}
+      },
+      "oneOf": [
+        {"required": ["actor"], "maxProperties": 1},
+        {"required": ["all"], "maxProperties": 1},
+        {"required": ["any"], "maxProperties": 1},
+        {"required": ["not"], "maxProperties": 1},
+        {"required": ["terms", "unit", "op", "rhs"], "maxProperties": 4}
+      ],
+      "additionalProperties": false
+    },
+    "record": {
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "scope": {"$ref": "#/$defs/id"},
+        "source": {"$ref": "#/$defs/source"},
+        "valid": {"$ref": "#/$defs/period"},
+        "known": {"$ref": "#/$defs/period"}
+      },
+      "required": ["id", "scope", "source", "valid", "known"]
+    }
+  },
+  "type": "object",
+  "properties": {
+    "spec": {"const": "3.1"},
+    "query": {
+      "type": "object",
+      "properties": {
+        "rule": {"$ref": "#/$defs/id"},
+        "scope": {"$ref": "#/$defs/id"},
+        "actor": {"$ref": "#/$defs/id"},
+        "valid": {"type": "integer"},
+        "asof": {"type": "integer"},
+        "complete": {"type": "boolean"}
+      },
+      "required": ["rule", "scope", "actor", "valid", "asof", "complete"],
+      "additionalProperties": false
+    },
+    "fields": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "unit": {"$ref": "#/$defs/unit"},
+          "domain": {
+            "type": "array",
+            "minItems": 1,
+            "items": {"type": "integer"},
+            "uniqueItems": true
+          }
+        },
+        "required": ["unit", "domain"],
+        "additionalProperties": false
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/record",
+        "properties": {
+          "rule": {"$ref": "#/$defs/id"},
+          "expr": {"$ref": "#/$defs/expression"}
+        },
+        "required": ["rule", "expr"],
+        "unevaluatedProperties": false
+      }
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/record",
+        "properties": {
+          "values": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {"$ref": "#/$defs/id"},
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "unit": {"$ref": "#/$defs/unit"},
+                "value": {"type": "integer"}
+              },
+              "required": ["unit", "value"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["values"],
+        "unevaluatedProperties": false
+      }
+    }
+  },
+  "required": ["spec", "query", "fields", "rules", "facts"],
+  "additionalProperties": false
+}
